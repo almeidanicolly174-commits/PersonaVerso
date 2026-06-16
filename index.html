@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PersonaVerse - StudiosVerse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- CONFIGURAÇÕES DE TEMAS (VARIÁVEIS CSS) --- */
+        :root {
+            /* Padrão: Cosmos (Roxo Cósmico) */
+            --bg-main: #0b0813;
+            --bg-sidebar: #130f26;
+            --bg-chat: #181330;
+            --bg-input: #221b44;
+            --accent: #8b5cf6;
+            --accent-hover: #a78bfa;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --bubble-user: #8b5cf6;
+            --bubble-char: #2d2554;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        [data-theme="sakura"] {
+            --bg-main: #1f1116; --bg-sidebar: #2d1920; --bg-chat: #3a2029; --bg-input: #4d2d38;
+            --accent: #f472b6; --accent-hover: #fbcfe8; --bubble-user: #f472b6; --bubble-char: #4d2d38;
+        }
+
+        [data-theme="midnight"] {
+            --bg-main: #090d16; --bg-sidebar: #111827; --bg-chat: #1f2937; --bg-input: #374151;
+            --accent: #3b82f6; --accent-hover: #60a5fa; --bubble-user: #3b82f6; --bubble-char: #374151;
+        }
+
+        [data-theme="neon"] {
+            --bg-main: #000000; --bg-sidebar: #111111; --bg-chat: #161616; --bg-input: #222222;
+            --accent: #00ffcc; --accent-hover: #33ffdd; --bubble-user: #00ffcc; --bubble-char: #222;
+            --text-main: #fff;
+        }
+
+        /* --- ESTILOS GERAIS --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-family); }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        button, input, select, textarea { background: none; border: none; color: inherit; font-family: inherit; }
+        button { cursor: pointer; transition: all 0.2s ease; }
+
+        /* --- ESTRUTURA DO APP --- */
+        .app-container { display: flex; width: 100vw; height: 100vh; }
+
+        /* BARRA LATERAL (NAVEGAÇÃO E CONVERSAS) */
+        .sidebar { width: 360px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; border-right: 1px solid rgba(255,255,255,0.05); }
+        
+        .sidebar-header { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .logo-area { display: flex; align-items: center; justify-content: space-between; }
+        .logo-area h1 { font-size: 1.4rem; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+        .logo-area h1 span { color: var(--accent); }
+        
+        .search-box { background-color: var(--bg-input); display: flex; align-items: center; padding: 10px 15px; rounded-radius: 12px; border-radius: 10px; width: 100%; }
+        .search-box input { width: 100%; margin-left: 10px; outline: none; font-size: 0.9rem; }
+        
+        /* ABAS DE NAVEGAÇÃO */
+        .nav-tabs { display: flex; justify-content: space-around; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px; }
+        .tab-btn { padding: 10px; font-size: 0.85rem; font-weight: 500; color: var(--text-muted); position: relative; }
+        .tab-btn.active { color: var(--accent); }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -6px; left: 0; width: 100%; height: 2px; background-color: var(--accent); }
+
+        .list-container { flex: 1; overflow-y: auto; padding: 10px; }
+        
+        /* CARDS DAS CONVERSAS RECENTES */
+        .recent-item { display: flex; align-items: center; padding: 12px; border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+        .recent-item:hover, .recent-item.active { background-color: rgba(255,255,255,0.03); }
+        .recent-item.active { border-left: 4px solid var(--accent); }
+        
+        .avatar-area { position: relative; width: 48px; height: 48px; margin-right: 12px; }
+        .avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #333; }
+        .status-dot { width: 12px; height: 12px; background: #10b981; border: 2px solid var(--bg-sidebar); border-radius: 50%; position: absolute; bottom: 2px; right: 2px; }
+        
+        .item-info { flex: 1; min-width: 0; }
+        .item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .item-name { font-weight: 600; font-size: 0.95rem; }
+        .item-time { font-size: 0.75rem; color: var(--text-muted); }
+        .item-msg { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- ÁREA CENTRAL DO CHAT --- */
+        .chat-area { flex: 1; background-color: var(--bg-chat); display: flex; flex-direction: column; position: relative; }
+        
+        .chat-header { height: 70px; background-color: var(--bg-sidebar); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .chat-char-info { display: flex; align-items: center; cursor: pointer; }
+        .chat-char-info h3 { font-size: 1rem; font-weight: 600; }
+        .chat-char-status { font-size: 0.75rem; color: var(--text-muted); }
+        
+        .chat-actions button { font-size: 1.2rem; color: var(--text-muted); margin-left: 20px; }
+        .chat-actions button:hover { color: var(--accent); }
+
+        /* CONTEXTO INICIAL CARD */
+        .context-banner { background: rgba(139, 92, 246, 0.1); border-bottom: 1px solid rgba(139, 92, 246, 0.2); padding: 10px 20px; font-size: 0.8rem; color: var(--accent-hover); display: flex; justify-content: space-between; align-items: center; }
+        
+        /* MENSAGENS CONTAINER */
+        .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        
+        .msg-row { display: flex; width: 100%; }
+        .msg-row.user { justify-content: flex-end; }
+        .msg-row.char { justify-content: flex-start; }
+        
+        .msg-bubble { max-width: 65%; padding: 12px 16px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; position: relative; }
+        .msg-row.user .msg-bubble { background-color: var(--bubble-user); color: #fff; border-bottom-right-radius: 4px; }
+        .msg-row.char .msg-bubble { background-color: var(--bubble-char); color: var(--text-main); border-bottom-left-radius: 4px; }
+        
+        /* Estilo Itálico para o Modo História (Story Mode Actions) */
+        .msg-bubble em { color: var(--accent-hover); font-style: italic; }
+        
+        .msg-meta { font-size: 0.7rem; color: rgba(255,255,255,0.4); margin-top: 5px; display: flex; justify-content: flex-end; gap: 8px; }
+        .msg-control-btn { opacity: 0; position: absolute; top: 50%; transform: translateY(-50%); background: #111; padding: 4px; border-radius: 4px; font-size: 0.75rem; }
+        .msg-bubble:hover .msg-control-btn { opacity: 1; }
+        .msg-row.user .msg-control-btn { left: -35px; }
+        .msg-row.char .msg-control-btn { right: -35px; }
+
+        /* INPUT DE MENSAGENS */
+        .chat-input-area { padding: 20px; background-color: var(--bg-sidebar); }
+        .input-wrapper { background-color: var(--bg-input); border-radius: 14px; padding: 10px 15px; display: flex; align-items: center; gap: 10px; }
+        .input-wrapper textarea { flex: 1; resize: none; height: 24px; outline: none; font-size: 0.95rem; }
+        .input-wrapper button { color: var(--text-muted); font-size: 1.1rem; }
+        .input-wrapper button:hover, .input-wrapper button.active { color: var(--accent); }
+
+        /* --- TELAS SOBREPOSTAS / POPUPS --- */
+        .overlay-panel { position: absolute; right: 0; top: 70px; width: 350px; height: calc(100% - 70px); background: var(--bg-sidebar); border-left: 1px solid rgba(255,255,255,0.05); transform: translateX(100%); transition: transform 0.3s ease; z-index: 10; padding: 20px; overflow-y: auto; }
+        .overlay-panel.open { transform: translateX(0); }
+        
+        .panel-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* PERSONA CARD & DETALHES */
+        .persona-badge { background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; margin-right: 5px; display: inline-block; margin-top: 5px;}
+        
+        /* TELA DE LIGAÇÃO */
+        .call-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #2e1065 0%, #0c041e 100%); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translateY(-100%); transition: transform 0.5s ease; }
+        .call-screen.active { transform: translateY(0); }
+        .call-avatar { width: 140px; height: 140px; border-radius: 50%; border: 4px solid var(--accent); margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(139, 92, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); } }
+
+        /* FORMULÁRIO DE CRIAÇÃO */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; background: var(--bg-input); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .submit-btn { background: var(--accent); width: 100%; padding: 12px; border-radius: 8px; font-weight: 600; margin-top: 10px; }
+        .submit-btn:hover { background: var(--accent-hover); }
+
+        /* SEÇÃO PREMIUM BANNER */
+        .premium-banner { background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%); padding: 15px; border-radius: 12px; margin-top: 25px; text-align: center; }
+        .premium-banner h4 { color: #fff; margin-bottom: 5px; font-size: 1rem;}
+        .premium-badge-tag { background: #f59e0b; color: #000; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+
+        /* UTILS */
+        .flex-spacer { flex: 1; }
+        .hidden { display: none !important; }
+        
+        /* CATEGORIAS GRID */
+        .categories-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 15px; }
+        .category-card { background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center; font-size: 0.85rem; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
+        .category-card:hover { border-color: var(--accent); background: rgba(139,92,246,0.05); }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <h1>Persona<span>Verse</span></h1>
+                    <span class="premium-badge-tag">Beta v1.0</span>
+                </div>
+                
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                    <input type="text" id="search-input" placeholder="Pesquisar personagens, tags..." onfocus="showCategories()" onblur="hideCategoriesDelayed()">
+                </div>
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="tab-btn active" onclick="switchSidebarTab('recentes')"><i class="fa-solid fa-message"></i> Recentes</button>
+                <button class="tab-btn" onclick="switchSidebarTab('em-alta')"><i class="fa-solid fa-fire"></i> Em Alta</button>
+                <button class="tab-btn" onclick="switchSidebarTab('criar')"><i class="fa-solid fa-circle-plus"></i> Criar IA</button>
+                <button class="tab-btn" onclick="switchSidebarTab('perfil')"><i class="fa-solid fa-user"></i> Perfil</button>
+            </nav>
+
+            <div class="list-container" id="sidebar-content">
+                </div>
+            
+            <div id="categories-panel" class="list-container hidden" style="position:absolute; top:125px; left:0; width:360px; height:calc(100% - 125px); background: var(--bg-sidebar); z-index:20;">
+                <p style="font-size:0.8rem; color:var(--text-muted); padding: 0 10px;">CATEGORIAS POPULARES</p>
+                <div class="categories-grid">
+                    <div class="category-card">Romance</div>
+                    <div class="category-card">Fantasia</div>
+                    <div class="category-card">Anime</div>
+                    <div class="category-card">RPG</div>
+                    <div class="category-card">Enemies to Lovers</div>
+                    <div class="category-card">Terror</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="chat-area">
+            
+            <header class="chat-header">
+                <div class="chat-char-info" onclick="toggleOverlay('persona-card')">
+                    <div class="avatar-area" style="width:40px; height:40px; margin-right:10px;">
+                        <img id="chat-avatar" src="" class="avatar" alt="Avatar">
+                        <div class="status-dot"></div>
+                    </div>
+                    <div>
+                        <h3 id="chat-name">Nome do Personagem</h3>
+                        <p class="chat-char-status" id="chat-status-text">Digitando...</p>
+                    </div>
+                </div>
+                
+                <div class="chat-actions">
+                    <button title="Iniciar Chamada de Áudio" onclick="triggerCall()"><i class="fa-solid fa-phone"></i></button>
+                    <button title="Informações do Personagem" onclick="toggleOverlay('persona-card')"><i class="fa-solid fa-circle-info"></i></button>
+                    <button title="Configurações de História" onclick="toggleOverlay('story-settings')"><i class="fa-solid fa-sliders"></i></button>
+                </div>
+            </header>
+
+            <div class="context-banner">
+                <span><i class="fa-solid fa-book-bookmark"></i> Contexto: <span id="context-display" style="font-style:italic;">Nenhum contexto inicial definido para esta história.</span></span>
+                <button onclick="toggleOverlay('story-settings')" style="text-decoration:underline; font-size:0.75rem;">Editar</button>
+            </div>
+
+            <div class="messages-container" id="messages-display">
+                </div>
+
+            <div class="chat-input-area">
+                <div class="input-wrapper">
+                    <button id="story-mode-toggle" title="Ativar Modo História/Ação (*)" onclick="toggleStoryMode()">
+                        <i class="fa-solid fa-mask"></i>
+                    </button>
+                    <textarea id="msg-input" placeholder="Envie uma mensagem..." rows="1" onkeydown="handleKeyPress(event)"></textarea>
+                    <button title="Enviar Mensagem" onclick="sendMessage()" style="color: var(--accent);"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <div id="panel-persona-card" class="overlay-panel">
+                <div class="panel-title">
+                    <span>Card do Personagem</span>
+                    <button onclick="toggleOverlay('persona-card')"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <img id="card-avatar" src="" class="avatar" style="width:100px; height:100px; margin-bottom:10px;">
+                    <h2 id="card-name">Nome</h2>
+                    <p id="card-creator" style="font-size:0.8rem; color:var(--text-muted);">Por: CriadorAnonimo</p>
+                </div>
+                <div class="form-group">
+                    <label>Descrição</label>
+                    <p id="card-desc" style="font-size:0.9rem; color:var(--text-main);"></p>
+                </div>
+                <div class="form-group">
+                    <label>Personalidade</label>
+                    <p id="card-personality" style="font-size:0.9rem; color:var(--text-muted);"></p>
+                </div>
+                <div id="card-tags" style="margin-top:15px;">
+                    </div>
+                <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:20px 0;">
+                <div style="display:flex; gap:10px;">
+                    <button class="submit-btn" style="background:#059669;" onclick="alert('Adicionado aos favoritos!')"><i class="fa-solid fa-star"></i> Favoritar</button>
+                    <button class="submit-btn" style="background:#2563eb;" onclick="triggerCall()"><i class="fa-solid fa-phone"></i> Ligar</button>
+                </div>
+            </div>
+
+            <div id="panel-story-settings" class="overlay-panel">
+                <div class="panel-title">
+                    <span>Menu do Story Mode & IA</span>
+                    <button onclick="toggleOverlay('story-settings')"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="form-group">
+                    <label>Contexto Inicial da História</label>
+                    <textarea id="context-input" rows="4" placeholder="Ex: Vocês se conheceram na escola aos 16 anos..." style="font-size:0.85rem;"></textarea>
+                    <button class="submit-btn" style="padding:6px; font-size:0.8rem;" onclick="saveContext()">Salvar Contexto</button>
+                </div>
+                <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:20px 0;">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-lock"></i> Trava de Personagem (Imersão)</label>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px; font-size:0.85rem;">
+                        <label style="text-transform:none; color:var(--text-main);"><input type="checkbox" checked disabled> Nunca quebrar o personagem</label>
+                        <label style="text-transform:none; color:var(--text-main);"><input type="checkbox" checked disabled> Nunca mencionar ser uma IA</label>
+                        <label style="text-transform:none; color:var(--text-main);"><input type="checkbox" checked disabled> Seguir a história rigorosamente</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Afinidade do Relacionamento</label>
+                    <div style="background:var(--bg-input); padding:10px; border-radius:8px; text-align:center;">
+                        <span style="color:#f43f5e; font-weight:bold;"><i class="fa-solid fa-heart"></i> Nível Amizade (45%)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="call-screen" class="call-screen">
+                <img id="call-screen-avatar" src="" class="call-avatar">
+                <h2 id="call-screen-name">Nome do Personagem</h2>
+                <p id="call-status" style="color:var(--text-muted); margin-bottom:40px;"><i class="fa-solid fa-spinner fa-spin"></i> Chamando...</p>
+                
+                <div id="captions-area" style="background:rgba(0,0,0,0.6); padding:15px 20px; border-radius:10px; max-width:80%; text-align:center; min-height:60px; font-size:1.1rem; margin-bottom:40px; color:#fff; font-style:italic;">
+                    ...
+                </div>
+
+                <button onclick="endCall()" style="background:#dc2626; width:64px; height:64px; border-radius:50%; font-size:1.5rem; color:#fff;"><i class="fa-solid fa-phone-slash"></i></button>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        /* --- BANCO DE DADOS LOCAL SIMULADO --- */
+        let personagens = [
+            { id: 1, nome: "Dylan", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200", desc: "Um guitarrista talentoso, mas um pouco reservado e misterioso.", personalidade: "Sarcástico, protetor, ama música indie.", tags: ["Romance", "Universidade", "Música"], ultimaMsg: "Você sumiu... vai no ensaio hoje?", time: "14:32", criador: "StudiosVerse", contexto: "Vocês se conheceram em uma sorveteria quando tinham 16 anos." },
+            { id: 2, nome: "Cristina", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200", desc: "Sua melhor amiga de infância que secretamente esconde um segredo mágico.", personalidade: "Alegre, ansiosa, extremamente leal.", tags: ["Fantasia", "Slice of Life"], ultimaMsg: "📞 Ligação perdida", time: "Ontem", criador: "AliceDesign", contexto: "" },
+            { id: 3, nome: "Aria [RPG]", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200", desc: "Comandante da guarda real do império de Neo-Veneza.", personalidade: "Fria na batalha, justa, focada em honra.", tags: ["RPG", "Apocalipse", "Enemies to Lovers"], ultimaMsg: "Abaixe sua arma imediatamente forasteiro.", time: "3 dias atrás", criador: "EldoriaCorp", contexto: "" }
+        ];
+
+        let conversasAtivas = {
+            1: [
+                { sender: 'char', text: "Hey. Estava pensando se você vai aparecer no estúdio mais tarde." },
+                { sender: 'user', text: "Acho que vou sim. Por que a pergunta?" },
+                { sender: 'char', text: "Você sumiu... vai no ensaio hoje? Preciso de alguém para avaliar o novo solo." }
+            ],
+            2: [{ sender: 'char', text: "Ei! Preciso falar com você urgente sobre ontem à noite!" }],
+            3: [{ sender: 'char', text: "Abaixe sua arma imediatamente forasteiro. Quem lhe deu permissão para cruzar o vale?" }]
+        };
+
+        let personagemAtual = personagens[0];
+        let storyModeAtivo = false;
+
+        /* --- SISTEMA DE INICIALIZAÇÃO --- */
+        window.onload = function() {
+            renderRecentChats();
+            loadChat(1);
+        };
+
+        /* --- RENDERIZADORES DE INTERFACE (SIDEBAR) --- */
+        function renderRecentChats() {
+            let html = '';
+            personagens.forEach(char => {
+                let isSelected = char.id === personagemAtual.id ? 'active' : '';
+                html += `
+                    <div class="recent-item ${isSelected}" onclick="loadChat(${char.id})">
+                        <div class="avatar-area">
+                            <img src="${char.avatar}" class="avatar">
+                            <div class="status-dot"></div>
+                        </div>
+                        <div class="item-info">
+                            <div class="item-top">
+                                <span class="item-name">${char.nome}</span>
+                                <span class="item-time">${char.time}</span>
+                            </div>
+                            <div class="item-msg">${char.ultimaMsg}</div>
+                        </div>
+                    </div>
+                `; 
+            });
+            document.getElementById('sidebar-content').innerHTML = html;
+        }
+
+        function switchSidebarTab(tab) {
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            
+            let container = document.getElementById('sidebar-content');
+            
+            if (tab === 'recentes') {
+                btns[0].classList.add('active');
+                renderRecentChats();
+            } else if (tab === 'em-alta') {
+                btns[1].classList.add('active');
+                container.innerHTML = `
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">PERSONAGENS DO MOMENTO</p>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px; margin-bottom:10px;">
+                        <span style="color:#eab308;"><i class="fa-solid fa-star"></i> 4.9</span> <strong>Kaelen (Vampiro)</strong>
+                        <p style="font-size:0.8rem; color:var(--text-muted);">1.2M de conversas iniciadas</p>
+                    </div>
+                `;
+            } else if (tab === 'criar') {
+                btns[2].classList.add('active');
+                container.innerHTML = `
+                    <div style="padding:5px;">
+                        <h4 style="margin-bottom:15px;">Criar Novo Personagem</h4>
+                        <div class="form-group">
+                            <label>Nome do Personagem</label>
+                            <input type="text" id="new-name" placeholder="Ex: Dylan, Luke...">
+                        </div>
+                        <div class="form-group">
+                            <label>Modo de Criação</label>
+                            <select id="creation-mode" onchange="toggleCreationModeFields()">
+                                <option value="completo">Modo Completo (Manual)</option>
+                                <option value="rapido">Modo Rápido (Prompt de IA)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="desc-group">
+                            <label>Descrição da Personalidade e História</label>
+                            <textarea id="new-desc" rows="4" placeholder="Escreva detalhadamente como o personagem deve agir..."></textarea>
+                        </div>
+                        <button class="submit-btn" onclick="createNewCharacter()">Gerar e Salvar Personagem</button>
+                    </div>
+                `;
+            } else if (tab === 'perfil') {
+                btns[3].classList.add('active');
+                container.innerHTML = `
+                    <div style="text-align:center; padding:15px;">
+                        <div style="width:70px; height:70px; background:var(--accent); border-radius:50%; margin:0 auto 10px auto; display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:bold;">U</div>
+                        <h3>Usuário StudiosVerse</h3>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:15px;">@usuarioverse</p>
+                        
+                        <div class="form-group" style="text-align:left;">
+                            <label>Tema do Aplicativo</label>
+                            <select onchange="changeTheme(this.value)" style="background:var(--bg-main);">
+                                <option value="cosmos">Cosmos (Padrão)</option>
+                                <option value="sakura">Sakura (Rosa)</option>
+                                <option value="midnight">Midnight (Azul Escuro)</option>
+                                <option value="neon">Cyber Neon</option>
+                            </select>
+                        </div>
+
+                        <div class="premium-banner">
+                            <h4>Assinatura Premium ativa</h4>
+                            <p style="font-size:0.75rem; opacity:0.8; margin-bottom:10px;">Ligações e vozes ilimitadas de alta imersão.</p>
+                            <span class="premium-badge-tag" style="background:#fff; color:#4c1d95;">Usuário Pro</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        /* --- MOTOR DE CHAT E LÓGICA DE DIÁLOGO --- */
+        function loadChat(id) {
+            personagemAtual = personagens.find(c => c.id === id);
+            
+            // UI Update
+            document.getElementById('chat-name').innerText = personagemAtual.nome;
+            document.getElementById('chat-avatar').src = personagemAtual.avatar;
+            document.getElementById('chat-status-text').innerText = "Online";
+            
+            // Context Display Update
+            document.getElementById('context-display').innerText = personagemAtual.contexto || "Nenhum contexto inicial definido para esta história.";
+            document.getElementById('context-input').value = personagemAtual.contexto || "";
+
+            // Render Messages
+            renderMessages();
+            renderRecentChats();
+        }
+
+        function renderMessages() {
+            let container = document.getElementById('messages-display');
+            container.innerHTML = '';
+            
+            let chatLog = conversasAtivas[personagemAtual.id] || [];
+            
+            chatLog.forEach((msg, index) => {
+                let row = document.createElement('div');
+                row.className = `msg-row ${msg.sender}`;
+                
+                // Formata ações do Story Mode com tags HTML embutidas
+                let txtHTML = msg.text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+                row.innerHTML = `
+                    <div class="msg-bubble">
+                        <div>${txtHTML}</div>
+                        <div class="msg-meta">
+                            <span>12:00</span>
+                        </div>
+                        <button class="msg-control-btn" title="Voltar a história a partir daqui (Rewind)" onclick="rewindTo(${index})">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            let input = document.getElementById('msg-input');
+            let txt = input.value.trim();
+            if (!txt) return;
+
+            // Se o modo história estiver ativado e o usuário não usou asteriscos, adiciona automaticamente
+            if (storyModeAtivo && !txt.startsWith('*')) {
+                txt = `*${txt}*`;
+            }
+
+            // Salva mensagem do Usuário
+            conversasAtivas[personagemAtual.id].push({ sender: 'user', text: txt });
+            input.value = '';
+            renderMessages();
+
+            // Resposta Simulada da IA obedecendo as regras de imersão do prompt
+            document.getElementById('chat-status-text').innerText = "Digitando...";
+            
+            setTimeout(() => {
+                let aiResponse = "";
+                if (txt.includes('*')) {
+                    aiResponse = `*Observo sua ação atentamente, dando um passo para trás antes de responder.* Não esperava que você agisse dessa forma aqui no meio do corredor.`;
+                } else {
+                    aiResponse = `Isso faz bastante sentido dentro do nosso plano. Mas me diga, o que você pretende fazer a respeito das notas que o criador deixou sobre nós?`;
+                }
+                
+                conversasAtivas[personagemAtual.id].push({ sender: 'char', text: aiResponse });
+                document.getElementById('chat-status-text').innerText = "Online";
+                renderMessages();
+            }, 1200);
+        }
+
+        /* --- RECURSOS ESPECÍFICOS DO PROMPT (REWIND, MODO HISTÓRIA, CONTEXTO) --- */
+        function toggleStoryMode() {
+            storyModeAtivo = !storyModeAtivo;
+            let btn = document.getElementById('story-mode-toggle');
+            let input = document.getElementById('msg-input');
+            
+            if (storyModeAtivo) {
+                btn.classList.add('active');
+                input.placeholder = "Modo História Ativo (Ações em itálico automáticas)...";
+            } else {
+                btn.classList.remove('active');
+                input.placeholder = "Envie uma mensagem...";
+            }
+        }
+
+        function rewindTo(index) {
+            if (confirm("Deseja voltar no tempo da história (Rewind) para esta mensagem? Todas as mensagens posteriores serão apagadas.")) {
+                conversasAtivas[personagemAtual.id] = conversasAtivas[personagemAtual.id].slice(0, index + 1);
+                renderMessages();
+            }
+        }
+
+        function saveContext() {
+            let ctx = document.getElementById('context-input').value;
+            personagemAtual.contexto = ctx;
+            document.getElementById('context-display').innerText = ctx || "Nenhum contexto inicial definido para esta história.";
+            alert("Contexto de memória atualizado com sucesso para esta sessão!");
+            toggleOverlay('story-settings');
+        }
+
+        /* --- RECURSO DE LIGAÇÃO DE VOZ COM LEGENDA AUTOMÁTICA --- */
+        function triggerCall() {
+            let screen = document.getElementById('call-screen');
+            document.getElementById('call-screen-avatar').src = personagemAtual.avatar;
+            document.getElementById('call-screen-name').innerText = personagemAtual.nome;
+            screen.classList.add('active');
+            
+            // Simulação de Atendimento e Legenda
+            setTimeout(() => {
+                document.getElementById('call-status').innerText = "🔴 Conectado (Áudio Premium)";
+                let captions = [
+                    "Oi! Que bom que você ligou...",
+                    "Eu estava justamente ensaiando aquela música que te falei.",
+                    "Você consegue me ouvir bem por aí?"
+                ];
+                let i = 0;
+                let interval = setInterval(() => {
+                    if(i < captions.length && screen.classList.contains('active')) {
+                        document.getElementById('captions-area').innerText = `${personagemAtual.nome}: "${captions[i]}"`;
+                        i++;
+                    } else {
+                        clearInterval(interval);
+                    }
+                }, 3000);
+            }, 2000);
+        }
+
+        function endCall() {
+            document.getElementById('call-screen').classList.remove('active');
+            document.getElementById('call-status').innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Chamando...`;
+            document.getElementById('captions-area').innerText = "...";
+        }
+
+        /* --- OUTROS CONTROLES DE INTERFACE (UTILIÁRIOS) --- */
+        function toggleOverlay(panelId) {
+            let panels = ['persona-card', 'story-settings'];
+            panels.forEach(p => {
+                if (p === panelId) {
+                    document.getElementById(`panel-${p}`).classList.toggle('open');
+                    // Preencher dados se for o card
+                    if(p === 'persona-card') {
+                        document.getElementById('card-name').innerText = personagemAtual.nome;
+                        document.getElementById('card-avatar').src = personagemAtual.avatar;
+                        document.getElementById('card-desc').innerText = personagemAtual.desc;
+                        document.getElementById('card-personality').innerText = personagemAtual.personalidade;
+                        document.getElementById('card-creator').innerText = `Por: ${personagemAtual.criador}`;
+                        
+                        let tagsHtml = '';
+                        personagemAtual.tags.forEach(t => tagsHtml += `<span class="persona-badge">${t}</span>`);
+                        document.getElementById('card-tags').innerHTML = tagsHtml;
+                    }
+                } else {
+                    document.getElementById(`panel-${p}`).classList.remove('open');
+                }
+            });
+        }
+
+        function changeTheme(themeName) {
+            document.body.setAttribute('data-theme', themeName);
+        }
+
+        function createNewCharacter() {
+            let name = document.getElementById('new-name').value;
+            let desc = document.getElementById('new-desc').value;
+            if(!name) return alert('Por favor insira um nome.');
+
+            let newChar = {
+                id: personagens.length + 1,
+                nome: name,
+                avatar: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=200",
+                desc: desc || "Personagem gerado customizadamente pelo usuário.",
+                personalidade: "Definida pelo prompt do usuário.",
+                tags: ["Custom"],
+                ultimaMsg: "Conta criada! Olá, como vai?",
+                time: "Agora",
+                criador: "Você (Modo Criador)",
+                contexto: ""
+            };
+
+            personagens.push(newChar);
+            conversasAtivas[newChar.id] = [{ sender: 'char', text: `Olá! Eu sou ${name}. Minha inteligência artificial acabou de ser configurada com sucesso. O que faremos hoje?` }];
+            
+            alert(`${name} foi criado e adicionado à sua lista de contatos!`);
+            switchSidebarTab('recentes');
+            loadChat(newChar.id);
+        }
+
+        function toggleCreationModeFields() {
+            let mode = document.getElementById('creation-mode').value;
+            let label = document.querySelector('#desc-group label');
+            let textarea = document.getElementById('new-desc');
+            if(mode === 'rapido') {
+                label.innerText = "Descreva a ideia em uma frase (A IA completará o resto)";
+                textarea.placeholder = "Ex: Um vampiro detetive viciado em café que mora em NY...";
+            } else {
+                label.innerText = "Descrição da Personalidade e História";
+                textarea.placeholder = "Escreva detalhadamente como o personagem deve agir...";
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function showCategories() { document.getElementById('categories-panel').classList.remove('hidden'); }
+        function hideCategoriesDelayed() { setTimeout(() => { document.getElementById('categories-panel').classList.add('hidden'); }, 200); }
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PersonaVerse - StudiosVerse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- CONFIGURAÇÕES DE TEMAS (VARIÁVEIS CSS) --- */
+        :root {
+            /* Padrão: Cosmos (Roxo Cósmico) */
+            --bg-main: #0b0813;
+            --bg-sidebar: #130f26;
+            --bg-chat: #181330;
+            --bg-input: #221b44;
+            --accent: #8b5cf6;
+            --accent-hover: #a78bfa;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --bubble-user: #8b5cf6;
+            --bubble-char: #2d2554;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        [data-theme="sakura"] {
+            --bg-main: #1f1116; --bg-sidebar: #2d1920; --bg-chat: #3a2029; --bg-input: #4d2d38;
+            --accent: #f472b6; --accent-hover: #fbcfe8; --bubble-user: #f472b6; --bubble-char: #4d2d38;
+        }
+
+        [data-theme="midnight"] {
+            --bg-main: #090d16; --bg-sidebar: #111827; --bg-chat: #1f2937; --bg-input: #374151;
+            --accent: #3b82f6; --accent-hover: #60a5fa; --bubble-user: #3b82f6; --bubble-char: #374151;
+        }
+
+        [data-theme="neon"] {
+            --bg-main: #000000; --bg-sidebar: #111111; --bg-chat: #161616; --bg-input: #222222;
+            --accent: #00ffcc; --accent-hover: #33ffdd; --bubble-user: #00ffcc; --bubble-char: #222;
+            --text-main: #fff;
+        }
+
+        /* --- ESTILOS GERAIS --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-family); }
+body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    height: 100vh;
+    overflow-x: hidden;
+        button, input, select, textarea { background: none; border: none; color: inherit; font-family: inherit; }
+        button { cursor: pointer; transition: all 0.2s ease; }
+
+        /* --- ESTRUTURA DO APP --- */
+        .app-container { display: flex; width: 100vw; height: 100vh; }
+
+        /* BARRA LATERAL (NAVEGAÇÃO E CONVERSAS) */
+        .sidebar {
+    width: 320px;
+    max-width: 100%;background-color: var(--bg-sidebar); display: flex; flex-direction: column; border-right: 1px solid rgba(255,255,255,0.05); }
+        
+        .sidebar-header { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .logo-area { display: flex; align-items: center; justify-content: space-between; }
+        .logo-area h1 { font-size: 1.4rem; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+        .logo-area h1 span { color: var(--accent); }
+        
+        .search-box {
+    background-color: var(--bg-input);
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    border-radius: 12px;
+    width: 100%;
+}
+        .search-box input { width: 100%; margin-left: 10px; outline: none; font-size: 0.9rem; }
+        
+        /* ABAS DE NAVEGAÇÃO */
+        .nav-tabs { display: flex; justify-content: space-around; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px; }
+        .tab-btn { padding: 10px; font-size: 0.85rem; font-weight: 500; color: var(--text-muted); position: relative; }
+        .tab-btn.active { color: var(--accent); }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -6px; left: 0; width: 100%; height: 2px; background-color: var(--accent); }
+
+        .list-container { flex: 1; overflow-y: auto; padding: 10px; }
+        
+        /* CARDS DAS CONVERSAS RECENTES */
+        .recent-item { display: flex; align-items: center; padding: 12px; border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+        .recent-item:hover, .recent-item.active { background-color: rgba(255,255,255,0.03); }
+        .recent-item.active { border-left: 4px solid var(--accent); }
+        
+        .avatar-area { position: relative; width: 48px; height: 48px; margin-right: 12px; }
+        .avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #333; }
+        .status-dot { width: 12px; height: 12px; background: #10b981; border: 2px solid var(--bg-sidebar); border-radius: 50%; position: absolute; bottom: 2px; right: 2px; }
+        
+        .item-info { flex: 1; min-width: 0; }
+        .item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .item-name { font-weight: 600; font-size: 0.95rem; }
+        .item-time { font-size: 0.75rem; color: var(--text-muted); }
+        .item-msg { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- ÁREA CENTRAL DO CHAT --- */
+        .chat-area { flex: 1; background-color: var(--bg-chat); display: flex; flex-direction: column; position: relative; }
+        
+        .chat-header { height: 70px; background-color: var(--bg-sidebar); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .chat-char-info { display: flex; align-items: center; cursor: pointer; }
+        .chat-char-info h3 { font-size: 1rem; font-weight: 600; }
+        .chat-char-status { font-size: 0.75rem; color: var(--text-muted); }
+        
+        .chat-actions button { font-size: 1.2rem; color: var(--text-muted); margin-left: 20px; }
+        .chat-actions button:hover { color: var(--accent); }
+
+        /* CONTEXTO INICIAL CARD */
+        .context-banner { background: rgba(139, 92, 246, 0.1); border-bottom: 1px solid rgba(139, 92, 246, 0.2); padding: 10px 20px; font-size: 0.8rem; color: var(--accent-hover); display: flex; justify-content: space-between; align-items: center; }
+        
+        /* MENSAGENS CONTAINER */
+        .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        
+        .msg-row { display: flex; width: 100%; }
+        .msg-row.user { justify-content: flex-end; }
+        .msg-row.char { justify-content: flex-start; }
+        
+        .msg-bubble { max-width: 65%; padding: 12px 16px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; position: relative; }
+        .msg-row.user .msg-bubble { background-color: var(--bubble-user); color: #fff; border-bottom-right-radius: 4px; }
+        .msg-row.char .msg-bubble { background-color: var(--bubble-char); color: var(--text-main); border-bottom-left-radius: 4px; }
+        
+        /* Estilo Itálico para o Modo História (Story Mode Actions) */
+        .msg-bubble em { color: var(--accent-hover); font-style: italic; }
+        
+        .msg-meta { font-size: 0.7rem; color: rgba(255,255,255,0.4); margin-top: 5px; display: flex; justify-content: flex-end; gap: 8px; }
+        .msg-control-btn { opacity: 0; position: absolute; top: 50%; transform: translateY(-50%); background: #111; padding: 4px; border-radius: 4px; font-size: 0.75rem; }
+        .msg-bubble:hover .msg-control-btn { opacity: 1; }
+        .msg-row.user .msg-control-btn { left: -35px; }
+        .msg-row.char .msg-control-btn { right: -35px; }
+
+        /* INPUT DE MENSAGENS */
+        .chat-input-area { padding: 20px; background-color: var(--bg-sidebar); }
+        .input-wrapper { background-color: var(--bg-input); border-radius: 14px; padding: 10px 15px; display: flex; align-items: center; gap: 10px; }
+        .input-wrapper textarea { flex: 1; resize: none; height: 24px; outline: none; font-size: 0.95rem; }
+        .input-wrapper button { color: var(--text-muted); font-size: 1.1rem; }
+        .input-wrapper button:hover, .input-wrapper button.active { color: var(--accent); }
+
+        /* --- TELAS SOBREPOSTAS / POPUPS --- */
+        .overlay-panel { position: absolute; right: 0; top: 70px; width: 350px; height: calc(100% - 70px); background: var(--bg-sidebar); border-left: 1px solid rgba(255,255,255,0.05); transform: translateX(100%); transition: transform 0.3s ease; z-index: 10; padding: 20px; overflow-y: auto; }
+        .overlay-panel.open { transform: translateX(0); }
+        
+        .panel-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* PERSONA CARD & DETALHES */
+        .persona-badge { background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; margin-right: 5px; display: inline-block; margin-top: 5px;}
+        
+        /* TELA DE LIGAÇÃO */
+        .call-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #2e1065 0%, #0c041e 100%); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translateY(-100%); transition: transform 0.5s ease; }
+        .call-screen.active { transform: translateY(0); }
+        .call-avatar { width: 140px; height: 140px; border-radius: 50%; border: 4px solid var(--accent); margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(139, 92, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); } }
+
+        /* FORMULÁRIO DE CRIAÇÃO */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; background: var(--bg-input); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .submit-btn { background: var(--accent); width: 100%; padding: 12px; border-radius: 8px; font-weight: 600; margin-top: 10px; }
+        .submit-btn:hover { background: var(--accent-hover); }
+
+        /* SEÇÃO PREMIUM BANNER */
+        .premium-banner { background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%); padding: 15px; border-radius: 12px; margin-top: 25px; text-align: center; }
+        .premium-banner h4 { color: #fff; margin-bottom: 5px; font-size: 1rem;}
+        .premium-badge-tag { background: #f59e0b; color: #000; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+
+        /* UTILS */
+        .flex-spacer { flex: 1; }
+        .hidden { display: none !important; }
+        
+        /* CATEGORIAS GRID */
+        .categories-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 15px; }
+        .category-card { background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center; font-size: 0.85rem; font-weight: 500; cursor: pointer; border: 1px solid transparent; }
+        .category-card:hover { border-color: var(--accent); background: rgba(139,92,246,0.05); }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <h1>Persona<span>Verse</span></h1>
+                    <span class="premium-badge-tag">Beta v1.0</span>
+                </div>
+                
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                    <input type="text" id="search-input" placeholder="Pesquisar personagens, tags..." onfocus="showCategories()" onblur="hideCategoriesDelayed()">
+                </div>
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="tab-btn active" onclick="switchSidebarTab('recentes')"><i class="fa-solid fa-message"></i> Recentes</button>
+                <button class="tab-btn" onclick="switchSidebarTab('em-alta')"><i class="fa-solid fa-fire"></i> Em Alta</button>
+                <button class="tab-btn" onclick="switchSidebarTab('criar')"><i class="fa-solid fa-circle-plus"></i> Criar IA</button>
+                <button class="tab-btn" onclick="switchSidebarTab('perfil')"><i class="fa-solid fa-user"></i> Perfil</button>
+            </nav>
+
+            <div class="list-container" id="sidebar-content">
+                </div>
+            
+            <div id="categories-panel" class="list-container hidden" style="position:absolute; top:125px; left:0; width:360px; height:calc(100% - 125px); background: var(--bg-sidebar); z-index:20;">
+                <p style="font-size:0.8rem; color:var(--text-muted); padding: 0 10px;">CATEGORIAS POPULARES</p>
+                <div class="categories-grid">
+                    <div class="category-card">Romance</div>
+                    <div class="category-card">Fantasia</div>
+                    <div class="category-card">Anime</div>
+                    <div class="category-card">RPG</div>
+                    <div class="category-card">Enemies to Lovers</div>
+                    <div class="category-card">Terror</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="chat-area">
+            
+            <header class="chat-header">
+                <div class="chat-char-info" onclick="toggleOverlay('persona-card')">
+                    <div class="avatar-area" style="width:40px; height:40px; margin-right:10px;">
+                        <img id="chat-avatar" src="" class="avatar" alt="Avatar">
+                        <div class="status-dot"></div>
+                    </div>
+                    <div>
+                        <h3 id="chat-name">Nome do Personagem</h3>
+                        <p class="chat-char-status" id="chat-status-text">Digitando...</p>
+                    </div>
+                </div>
+                
+                <div class="chat-actions">
+                    <button title="Iniciar Chamada de Áudio" onclick="triggerCall()"><i class="fa-solid fa-phone"></i></button>
+                    <button title="Informações do Personagem" onclick="toggleOverlay('persona-card')"><i class="fa-solid fa-circle-info"></i></button>
+                    <button title="Configurações de História" onclick="toggleOverlay('story-settings')"><i class="fa-solid fa-sliders"></i></button>
+                </div>
+            </header>
+
+            <div class="context-banner">
+                <span><i class="fa-solid fa-book-bookmark"></i> Contexto: <span id="context-display" style="font-style:italic;">Nenhum contexto inicial definido para esta história.</span></span>
+                <button onclick="toggleOverlay('story-settings')" style="text-decoration:underline; font-size:0.75rem;">Editar</button>
+            </div>
+
+            <div class="messages-container" id="messages-display">
+                </div>
+
+            <div class="chat-input-area">
+                <div class="input-wrapper">
+                    <button id="story-mode-toggle" title="Ativar Modo História/Ação (*)" onclick="toggleStoryMode()">
+                        <i class="fa-solid fa-mask"></i>
+                    </button>
+                    <textarea id="msg-input" placeholder="Envie uma mensagem..." rows="1" onkeydown="handleKeyPress(event)"></textarea>
+                    <button title="Enviar Mensagem" onclick="sendMessage()" style="color: var(--accent);"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <div id="panel-persona-card" class="overlay-panel">
+                <div class="panel-title">
+                    <span>Card do Personagem</span>
+                    <button onclick="toggleOverlay('persona-card')"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <img id="card-avatar" src="" class="avatar" style="width:100px; height:100px; margin-bottom:10px;">
+                    <h2 id="card-name">Nome</h2>
+                    <p id="card-creator" style="font-size:0.8rem; color:var(--text-muted);">Por: CriadorAnonimo</p>
+                </div>
+                <div class="form-group">
+                    <label>Descrição</label>
+                    <p id="card-desc" style="font-size:0.9rem; color:var(--text-main);"></p>
+                </div>
+                <div class="form-group">
+                    <label>Personalidade</label>
+                    <p id="card-personality" style="font-size:0.9rem; color:var(--text-muted);"></p>
+                </div>
+                <div id="card-tags" style="margin-top:15px;">
+                    </div>
+                <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:20px 0;">
+                <div style="display:flex; gap:10px;">
+                    <button class="submit-btn" style="background:#059669;" onclick="alert('Adicionado aos favoritos!')"><i class="fa-solid fa-star"></i> Favoritar</button>
+                    <button class="submit-btn" style="background:#2563eb;" onclick="triggerCall()"><i class="fa-solid fa-phone"></i> Ligar</button>
+                </div>
+            </div>
+
+            <div id="panel-story-settings" class="overlay-panel">
+                <div class="panel-title">
+                    <span>Menu do Story Mode & IA</span>
+                    <button onclick="toggleOverlay('story-settings')"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="form-group">
+                    <label>Contexto Inicial da História</label>
+                    <textarea id="context-input" rows="4" placeholder="Ex: Vocês se conheceram na escola aos 16 anos..." style="font-size:0.85rem;"></textarea>
+                    <button class="submit-btn" style="padding:6px; font-size:0.8rem;" onclick="saveContext()">Salvar Contexto</button>
+                </div>
+                <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:20px 0;">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-lock"></i> Trava de Personagem (Imersão)</label>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px; font-size:0.85rem;">
+                        <label style="text-transform:none; color:var(--text-main);"><input type="checkbox" checked disabled> Nunca quebrar o personagem</label>
+                        <label style="text-transform:none; color:var(--text-main);"><input type="checkbox" checked disabled> Nunca mencionar ser uma IA</label>
+                        <label style="text-transform:none; color:var(--text-main);"><input type="checkbox" checked disabled> Seguir a história rigorosamente</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Afinidade do Relacionamento</label>
+                    <div style="background:var(--bg-input); padding:10px; border-radius:8px; text-align:center;">
+                        <span style="color:#f43f5e; font-weight:bold;"><i class="fa-solid fa-heart"></i> Nível Amizade (45%)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="call-screen" class="call-screen">
+                <img id="call-screen-avatar" src="" class="call-avatar">
+                <h2 id="call-screen-name">Nome do Personagem</h2>
+                <p id="call-status" style="color:var(--text-muted); margin-bottom:40px;"><i class="fa-solid fa-spinner fa-spin"></i> Chamando...</p>
+                
+                <div id="captions-area" style="background:rgba(0,0,0,0.6); padding:15px 20px; border-radius:10px; max-width:80%; text-align:center; min-height:60px; font-size:1.1rem; margin-bottom:40px; color:#fff; font-style:italic;">
+                    ...
+                </div>
+
+                <button onclick="endCall()" style="background:#dc2626; width:64px; height:64px; border-radius:50%; font-size:1.5rem; color:#fff;"><i class="fa-solid fa-phone-slash"></i></button>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        /* --- BANCO DE DADOS LOCAL SIMULADO --- */
+        let personagens = [
+            { id: 1, nome: "Dylan", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200", desc: "Um guitarrista talentoso, mas um pouco reservado e misterioso.", personalidade: "Sarcástico, protetor, ama música indie.", tags: ["Romance", "Universidade", "Música"], ultimaMsg: "Você sumiu... vai no ensaio hoje?", time: "14:32", criador: "StudiosVerse", contexto: "Vocês se conheceram em uma sorveteria quando tinham 16 anos." },
+            { id: 2, nome: "Cristina", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200", desc: "Sua melhor amiga de infância que secretamente esconde um segredo mágico.", personalidade: "Alegre, ansiosa, extremamente leal.", tags: ["Fantasia", "Slice of Life"], ultimaMsg: "📞 Ligação perdida", time: "Ontem", criador: "AliceDesign", contexto: "" },
+            { id: 3, nome: "Aria [RPG]", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200", desc: "Comandante da guarda real do império de Neo-Veneza.", personalidade: "Fria na batalha, justa, focada em honra.", tags: ["RPG", "Apocalipse", "Enemies to Lovers"], ultimaMsg: "Abaixe sua arma imediatamente forasteiro.", time: "3 dias atrás", criador: "EldoriaCorp", contexto: "" }
+        ];
+
+        let conversasAtivas = {
+            1: [
+                { sender: 'char', text: "Hey. Estava pensando se você vai aparecer no estúdio mais tarde." },
+                { sender: 'user', text: "Acho que vou sim. Por que a pergunta?" },
+                { sender: 'char', text: "Você sumiu... vai no ensaio hoje? Preciso de alguém para avaliar o novo solo." }
+            ],
+            2: [{ sender: 'char', text: "Ei! Preciso falar com você urgente sobre ontem à noite!" }],
+            3: [{ sender: 'char', text: "Abaixe sua arma imediatamente forasteiro. Quem lhe deu permissão para cruzar o vale?" }]
+        };
+
+        let personagemAtual = personagens[0];
+        let storyModeAtivo = false;
+
+        /* --- SISTEMA DE INICIALIZAÇÃO --- */
+        window.onload = function() {
+            renderRecentChats();
+            loadChat(1);
+        };
+
+        /* --- RENDERIZADORES DE INTERFACE (SIDEBAR) --- */
+        function renderRecentChats() {
+            let html = '';
+            personagens.forEach(char => {
+                let isSelected = char.id === personagemAtual.id ? 'active' : '';
+                html += `
+                    <div class="recent-item ${isSelected}" onclick="loadChat(${char.id})">
+                        <div class="avatar-area">
+                            <img src="${char.avatar}" class="avatar">
+                            <div class="status-dot"></div>
+                        </div>
+                        <div class="item-info">
+                            <div class="item-top">
+                                <span class="item-name">${char.nome}</span>
+                                <span class="item-time">${char.time}</span>
+                            </div>
+                            <div class="item-msg">${char.ultimaMsg}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('sidebar-content').innerHTML = html;
+        }
+
+        function switchSidebarTab(tab) {
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            
+            let container = document.getElementById('sidebar-content');
+            
+            if (tab === 'recentes') {
+                btns[0].classList.add('active');
+                renderRecentChats();
+            } else if (tab === 'em-alta') {
+                btns[1].classList.add('active');
+                container.innerHTML = `
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">PERSONAGENS DO MOMENTO</p>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px; margin-bottom:10px;">
+                        <span style="color:#eab308;"><i class="fa-solid fa-star"></i> 4.9</span> <strong>Kaelen (Vampiro)</strong>
+                        <p style="font-size:0.8rem; color:var(--text-muted);">1.2M de conversas iniciadas</p>
+                    </div>
+                `;
+            } else if (tab === 'criar') {
+                btns[2].classList.add('active');
+                container.innerHTML = `
+                    <div style="padding:5px;">
+                        <h4 style="margin-bottom:15px;">Criar Novo Personagem</h4>
+                        <div class="form-group">
+                            <label>Nome do Personagem</label>
+                            <input type="text" id="new-name" placeholder="Ex: Dylan, Luke...">
+                        </div>
+                        <div class="form-group">
+                            <label>Modo de Criação</label>
+                            <select id="creation-mode" onchange="toggleCreationModeFields()">
+                                <option value="completo">Modo Completo (Manual)</option>
+                                <option value="rapido">Modo Rápido (Prompt de IA)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="desc-group">
+                            <label>Descrição da Personalidade e História</label>
+                            <textarea id="new-desc" rows="4" placeholder="Escreva detalhadamente como o personagem deve agir..."></textarea>
+                        </div>
+                        <button class="submit-btn" onclick="createNewCharacter()">Gerar e Salvar Personagem</button>
+                    </div>
+                `;
+            } else if (tab === 'perfil') {
+                btns[3].classList.add('active');
+                container.innerHTML = `
+                    <div style="text-align:center; padding:15px;">
+                        <div style="width:70px; height:70px; background:var(--accent); border-radius:50%; margin:0 auto 10px auto; display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:bold;">U</div>
+                        <h3>Usuário StudiosVerse</h3>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:15px;">@usuarioverse</p>
+                        
+                        <div class="form-group" style="text-align:left;">
+                            <label>Tema do Aplicativo</label>
+                            <select onchange="changeTheme(this.value)" style="background:var(--bg-main);">
+                                <option value="cosmos">Cosmos (Padrão)</option>
+                                <option value="sakura">Sakura (Rosa)</option>
+                                <option value="midnight">Midnight (Azul Escuro)</option>
+                                <option value="neon">Cyber Neon</option>
+                            </select>
+                        </div>
+
+                        <div class="premium-banner">
+                            <h4>Assinatura Premium ativa</h4>
+                            <p style="font-size:0.75rem; opacity:0.8; margin-bottom:10px;">Ligações e vozes ilimitadas de alta imersão.</p>
+                            <span class="premium-badge-tag" style="background:#fff; color:#4c1d95;">Usuário Pro</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        /* --- MOTOR DE CHAT E LÓGICA DE DIÁLOGO --- */
+        function loadChat(id) {
+            personagemAtual = personagens.find(c => c.id === id);
+            
+            // UI Update
+            document.getElementById('chat-name').innerText = personagemAtual.nome;
+            document.getElementById('chat-avatar').src = personagemAtual.avatar;
+            document.getElementById('chat-status-text').innerText = "Online";
+            
+            // Context Display Update
+            document.getElementById('context-display').innerText = personagemAtual.contexto || "Nenhum contexto inicial definido para esta história.";
+            document.getElementById('context-input').value = personagemAtual.contexto || "";
+
+            // Render Messages
+            renderMessages();
+            renderRecentChats();
+        }
+
+        function renderMessages() {
+            let container = document.getElementById('messages-display');
+            container.innerHTML = '';
+            
+            let chatLog = conversasAtivas[personagemAtual.id] || [];
+            
+            chatLog.forEach((msg, index) => {
+                let row = document.createElement('div');
+                row.className = `msg-row ${msg.sender}`;
+                
+                // Formata ações do Story Mode com tags HTML embutidas
+                let txtHTML = msg.text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+                row.innerHTML = `
+                    <div class="msg-bubble">
+                        <div>${txtHTML}</div>
+                        <div class="msg-meta">
+                            <span>12:00</span>
+                        </div>
+                        <button class="msg-control-btn" title="Voltar a história a partir daqui (Rewind)" onclick="rewindTo(${index})">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            let input = document.getElementById('msg-input');
+            let txt = input.value.trim();
+            if (!txt) return;
+
+            // Se o modo história estiver ativado e o usuário não usou asteriscos, adiciona automaticamente
+            if (storyModeAtivo && !txt.startsWith('*')) {
+                txt = `*${txt}*`;
+            }
+
+            // Salva mensagem do Usuário
+            conversasAtivas[personagemAtual.id].push({ sender: 'user', text: txt });
+            input.value = '';
+            renderMessages();
+
+            // Resposta Simulada da IA obedecendo as regras de imersão do prompt
+            document.getElementById('chat-status-text').innerText = "Digitando...";
+            
+            setTimeout(() => {
+                let aiResponse = "";
+                if (txt.includes('*')) {
+                    aiResponse = `*Observo sua ação atentamente, dando um passo para trás antes de responder.* Não esperava que você agisse dessa forma aqui no meio do corredor.`;
+                } else {
+                    aiResponse = `Isso faz bastante sentido dentro do nosso plano. Mas me diga, o que você pretende fazer a respeito das notas que o criador deixou sobre nós?`;
+                }
+                
+                conversasAtivas[personagemAtual.id].push({ sender: 'char', text: aiResponse });
+                document.getElementById('chat-status-text').innerText = "Online";
+                renderMessages();
+            }, 1200);
+        }
+
+        /* --- RECURSOS ESPECÍFICOS DO PROMPT (REWIND, MODO HISTÓRIA, CONTEXTO) --- */
+        function toggleStoryMode() {
+            storyModeAtivo = !storyModeAtivo;
+            let btn = document.getElementById('story-mode-toggle');
+            let input = document.getElementById('msg-input');
+            
+            if (storyModeAtivo) {
+                btn.classList.add('active');
+                input.placeholder = "Modo História Ativo (Ações em itálico automáticas)...";
+            } else {
+                btn.classList.remove('active');
+                input.placeholder = "Envie uma mensagem...";
+            }
+        }
+
+        function rewindTo(index) {
+            if (confirm("Deseja voltar no tempo da história (Rewind) para esta mensagem? Todas as mensagens posteriores serão apagadas.")) {
+                conversasAtivas[personagemAtual.id] = conversasAtivas[personagemAtual.id].slice(0, index + 1);
+                renderMessages();
+            }
+        }
+
+        function saveContext() {
+            let ctx = document.getElementById('context-input').value;
+            personagemAtual.contexto = ctx;
+            document.getElementById('context-display').innerText = ctx || "Nenhum contexto inicial definido para esta história.";
+            alert("Contexto de memória atualizado com sucesso para esta sessão!");
+            toggleOverlay('story-settings');
+        }
+
+        /* --- RECURSO DE LIGAÇÃO DE VOZ COM LEGENDA AUTOMÁTICA --- */
+        function triggerCall() {
+            let screen = document.getElementById('call-screen');
+            document.getElementById('call-screen-avatar').src = personagemAtual.avatar;
+            document.getElementById('call-screen-name').innerText = personagemAtual.nome;
+            screen.classList.add('active');
+            
+            // Simulação de Atendimento e Legenda
+            setTimeout(() => {
+                document.getElementById('call-status').innerText = "🔴 Conectado (Áudio Premium)";
+                let captions = [
+                    "Oi! Que bom que você ligou...",
+                    "Eu estava justamente ensaiando aquela música que te falei.",
+                    "Você consegue me ouvir bem por aí?"
+                ];
+                let i = 0;
+                let interval = setInterval(() => {
+                    if(i < captions.length && screen.classList.contains('active')) {
+                        document.getElementById('captions-area').innerText = `${personagemAtual.nome}: "${captions[i]}"`;
+                        i++;
+                    } else {
+                        clearInterval(interval);
+                    }
+                }, 3000);
+            }, 2000);
+        }
+
+        function endCall() {
+            document.getElementById('call-screen').classList.remove('active');
+            document.getElementById('call-status').innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Chamando...`;
+            document.getElementById('captions-area').innerText = "...";
+        }
+
+        /* --- OUTROS CONTROLES DE INTERFACE (UTILIÁRIOS) --- */
+        function toggleOverlay(panelId) {
+            let panels = ['persona-card', 'story-settings'];
+            panels.forEach(p => {
+                if (p === panelId) {
+                    document.getElementById(`panel-${p}`).classList.toggle('open');
+                    // Preencher dados se for o card
+                    if(p === 'persona-card') {
+                        document.getElementById('card-name').innerText = personagemAtual.nome;
+                        document.getElementById('card-avatar').src = personagemAtual.avatar;
+                        document.getElementById('card-desc').innerText = personagemAtual.desc;
+                        document.getElementById('card-personality').innerText = personagemAtual.personalidade;
+                        document.getElementById('card-creator').innerText = `Por: ${personagemAtual.criador}`;
+                        
+                        let tagsHtml = '';
+                        personagemAtual.tags.forEach(t => tagsHtml += `<span class="persona-badge">${t}</span>`);
+                        document.getElementById('card-tags').innerHTML = tagsHtml;
+                    }
+                } else {
+                    document.getElementById(`panel-${p}`).classList.remove('open');
+                }
+            });
+        }
+
+        function changeTheme(themeName) {
+            document.body.setAttribute('data-theme', themeName);
+        }
+
+        function createNewCharacter() {
+            let name = document.getElementById('new-name').value;
+            let desc = document.getElementById('new-desc').value;
+            if(!name) return alert('Por favor insira um nome.');
+
+            let newChar = {
+                id: personagens.length + 1,
+                nome: name,
+                avatar: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=200",
+                desc: desc || "Personagem gerado customizadamente pelo usuário.",
+                personalidade: "Definida pelo prompt do usuário.",
+                tags: ["Custom"],
+                ultimaMsg: "Conta criada! Olá, como vai?",
+                time: "Agora",
+                criador: "Você (Modo Criador)",
+                contexto: ""
+            };
+
+            personagens.push(newChar);
+            conversasAtivas[newChar.id] = [{ sender: 'char', text: `Olá! Eu sou ${name}. Minha inteligência artificial acabou de ser configurada com sucesso. O que faremos hoje?` }];
+            
+            alert(`${name} foi criado e adicionado à sua lista de contatos!`);
+            switchSidebarTab('recentes');
+            loadChat(newChar.id);
+        }
+
+        function toggleCreationModeFields() {
+            let mode = document.getElementById('creation-mode').value;
+            let label = document.querySelector('#desc-group label');
+            let textarea = document.getElementById('new-desc');
+            if(mode === 'rapido') {
+                label.innerText = "Descreva a ideia em uma frase (A IA completará o resto)";
+                textarea.placeholder = "Ex: Um vampiro detetive viciado em café que mora em NY...";
+            } else {
+                label.innerText = "Descrição da Personalidade e História";
+                textarea.placeholder = "Escreva detalhadamente como o personagem deve agir...";
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function showCategories() { document.getElementById('categories-panel').classList.remove('hidden'); }
+        function hideCategoriesDelayed() { setTimeout(() => { document.getElementById('categories-panel').classList.add('hidden'); }, 200); }
+    </script>
+</body>
+</html>
